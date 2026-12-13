@@ -1,3 +1,4 @@
+
 name: Build Cricket Live APK
 
 on:
@@ -20,13 +21,31 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
 
       - name: Extract project
         run: |
           mkdir project
           unzip CricketLive_Android_Project.zip -d project
+
+      - name: Fix Java Kotlin Version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("project/app/build.gradle.kts")
+          s = p.read_text()
+          s = s.replace(
+              '    buildFeatures { compose = true }',
+              '''    compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+              buildFeatures { compose = true }'''
+          )
+          p.write_text(s)
+          PY
 
       - name: Build APK
         working-directory: project
@@ -37,4 +56,3 @@ jobs:
         with:
           name: CricketLive-APK
           path: project/app/build/outputs/apk/debug/*.apk
-          
